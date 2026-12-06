@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#2ab7ca" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>袖珍海盗：漂流群岛 — 3D 微缩海盗生存手游版</title>
+  <script type="module" crossorigin src="./assets/index-tnwfoXCc.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-GAmFn2f2.css">
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- 开场标题界面（背景为实时 3D 绕岛运镜） -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-badge">🏝️ 微缩玩具盒 · 3D 海盗生存</div>
+      <h1>袖珍海盗<br /><span>漂流群岛</span></h1>
+      <p class="title-desc">
+        砍树建营、勇闯主岛【海盗王微缩地牢】推箱解谜夺黄金圣剑，<br />
+        驾驭升级战船迎战东南海域【迷你克拉肯 Boss】，集齐 3 颗远古海盗宝石！
+      </p>
+      <div class="title-controls">
+        <span><b>WASD</b> 移动 / 掌舵</span>
+        <span><b>← → / 右键拖拽</b> 360°旋转视角</span>
+        <span><b>长按 Shift</b> 疾跑 / <b>短按或 C</b> 翻滚</span>
+        <span><b>空格</b> 二段跳 / 开炮</span>
+        <span><b>左键 / F</b> 挥砍(跳劈) / 采集</span>
+        <span><b>E</b> 交互 · <b>B</b> 建造 · <b>U</b> 船员/换肤 · <b>J</b> 日志</span>
+      </div>
+      <button id="btn-start" class="toy-btn primary-btn">⛵ 扬帆起航</button>
+    </div>
+  </div>
+
+  <!-- 游戏内 HUD -->
+  <div id="hud" class="hidden">
+    <!-- 左上角：生命、活力、船体、宝石进度与背包 -->
+    <div class="hud-top-left">
+      <div class="wood-panel stats-panel">
+        <div class="stat-row">
+          <span class="stat-icon">❤️</span>
+          <div class="bar-track"><div id="bar-hp" class="bar-fill hp-fill"></div></div>
+          <span id="txt-hp" class="stat-val">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-icon">🥥</span>
+          <div class="bar-track"><div id="bar-energy" class="bar-fill energy-fill"></div></div>
+          <span id="txt-energy" class="stat-val">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-icon">⛵</span>
+          <div class="bar-track"><div id="bar-ship" class="bar-fill ship-fill"></div></div>
+          <span id="txt-ship" class="stat-val">T1</span>
+        </div>
+        <div class="gems-row">
+          <span class="gems-label">远古宝石：</span>
+          <span id="gem-emerald" class="gem-pill" title="翡翠海之泪（藏宝礁石岛）">💎</span>
+          <span id="gem-ruby" class="gem-pill" title="熔岩红宝石（火山宝石岛）">💎</span>
+          <span id="gem-sapphire" class="gem-pill" title="星辉蓝宝石（迷雾幽灵岛）">💎</span>
+          <span id="gem-placed-txt" class="gems-progress">祭坛 0/3</span>
+        </div>
+      </div>
+
+      <div class="wood-panel inv-bar" id="inv-bar"></div>
+    </div>
+
+    <!-- 右上角：黄金罗盘实时小地图 + 音效开关 -->
+    <div class="hud-top-right">
+      <div class="compass-frame">
+        <canvas id="minimap" width="144" height="144"></canvas>
+        <div class="compass-n">N</div>
+      </div>
+      <div class="island-pill">
+        <span id="time-icon">☀️</span>
+        <span id="island-name">漂流海滩岛</span>
+      </div>
+      <div class="quick-actions">
+        <button id="btn-crew" class="toy-btn small-btn" title="招募动物船员与自定义船只皮肤 (U)">🐾 船员/换肤</button>
+        <button id="btn-journal" class="toy-btn small-btn" title="海盗冒险日志与成就赏金 (J)">📜 日志</button>
+        <button id="btn-touch-toggle" class="toy-btn small-btn" title="开启或隐藏虚拟触屏手柄">📱 手柄</button>
+        <button id="btn-fullscreen" class="toy-btn small-btn" title="全屏沉浸模式">⛶ 全屏</button>
+        <button id="btn-mute" class="toy-btn small-btn" title="开关音乐与音效">🔊 音效</button>
+        <button id="btn-reset" class="toy-btn small-btn" title="清除本地存档重新开局">🔄 重开</button>
+      </div>
+    </div>
+
+    <!-- 3D 空间伤害与拾取飘字层 + 战斗连击计数器 -->
+    <div id="float-text-layer" class="float-text-layer"></div>
+    <div id="combo-badge" class="combo-badge hidden">
+      <span id="combo-num" class="combo-num">3</span>
+      <span class="combo-label">HIT!</span>
+      <div id="combo-sub" class="combo-sub">🔥 畅快连击</div>
+    </div>
+
+    <!-- 顶部中央：Boss 血条 / 地牢解谜进度 / 钓鱼提示 / Toast 消息队列 -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+      <div id="boss-name" class="boss-name">🐙 海上霸主 · 迷你克拉肯</div>
+      <div class="boss-track"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+    </div>
+
+    <div id="dungeon-bar" class="dungeon-bar hidden">
+      <span id="dg-title" class="dungeon-title">🏛️ 海盗王微缩地牢</span>
+      <span id="dg-block" class="dg-pill">📦 推箱压板</span>
+      <span id="dg-braziers" class="dg-pill">🔥 点燃双火盆</span>
+      <span id="dg-guards" class="dg-pill">💀 击败守卫</span>
+    </div>
+
+    <div id="fishing-banner" class="fishing-banner hidden"></div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 底部中央：交互气泡 + 快捷工具栏 -->
+    <div class="hud-bottom">
+      <div id="interact-prompt" class="interact-prompt hidden"></div>
+      <div class="wood-panel hotbar">
+        <button class="hotbar-slot active" data-tool="sword">
+          <span class="slot-key">1</span>
+          <span class="slot-icon">⚔️</span>
+          <span class="slot-name" id="slot-sword-name">弯刀</span>
+        </button>
+        <button class="hotbar-slot" data-tool="pickaxe">
+          <span class="slot-key">2</span>
+          <span class="slot-icon">⛏️</span>
+          <span class="slot-name">铁镐</span>
+        </button>
+        <button class="hotbar-slot" data-tool="rod">
+          <span class="slot-key">3</span>
+          <span class="slot-icon">🎣</span>
+          <span class="slot-name">钓竿</span>
+        </button>
+        <button class="hotbar-slot" data-action="eat">
+          <span class="slot-key">4</span>
+          <span class="slot-icon">🍢</span>
+          <span class="slot-name">进食</span>
+        </button>
+        <button class="hotbar-slot" data-action="bomb">
+          <span class="slot-key">5</span>
+          <span class="slot-icon">💣</span>
+          <span class="slot-name" id="slot-bomb-name">炸弹(2)</span>
+        </button>
+        <button class="hotbar-slot highlight-slot" data-action="build">
+          <span class="slot-key">B</span>
+          <span class="slot-icon">🔨</span>
+          <span class="slot-name">建造/船坞</span>
+        </button>
+      </div>
+    </div>
+    <!-- 手机端 / 虚拟手柄控制层（支持左摇杆外圈疾跑 + 右划屏360°转视角 + 扇形动作键） -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="camera-touch-pad" class="camera-touch-pad" title="滑动旋转视角"></div>
+      <div id="joystick-zone" class="joystick-zone">
+        <div class="joystick-sprint-ring"></div>
+        <div id="joystick-knob" class="joystick-knob"></div>
+        <span id="joystick-hint" class="joystick-hint">推到底疾跑</span>
+      </div>
+      <div class="touch-actions">
+        <button id="tbtn-interact" class="touch-btn act-e hidden">⚡ 交互</button>
+        <div class="touch-arc-row">
+          <button id="tbtn-bomb" class="touch-btn act-bomb">💣</button>
+          <button id="tbtn-roll" class="touch-btn act-roll">💨</button>
+          <button id="tbtn-jump" class="touch-btn act-jump">🦘 跳</button>
+        </div>
+        <button id="tbtn-action" class="touch-btn act-main">⚔️ 攻击</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 船员招募与船只换肤自定义弹窗 -->
+  <div id="crew-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-header">
+        <h2>🐾 萌宠船员招募 & 🎨 船只换肤工坊</h2>
+        <button id="btn-close-crew" class="toy-btn close-btn">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="tab-crew" class="toy-btn tab-btn active">🐾 招募船员</button>
+        <button id="tab-skin" class="toy-btn tab-btn">🎨 船只涂装与船首像</button>
+      </div>
+      <div id="crew-panel-body"></div>
+    </div>
+  </div>
+
+  <!-- 海盗冒险日志与成就赏金弹窗 -->
+  <div id="journal-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-header">
+        <h2>📜 海盗冒险日志与赏金成就</h2>
+        <button id="btn-close-journal" class="toy-btn close-btn">✕</button>
+      </div>
+      <p class="modal-sub">探索两座微缩地牢、击沉骷髅巡逻船、挑战迷你克拉肯并收集 3 颗远古宝石，达成即可领取赏金！</p>
+      <div id="journal-grid" class="recipe-grid"></div>
+    </div>
+  </div>
+
+  <!-- 建造、烹饪与船坞升级面板 -->
+  <div id="build-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-header">
+        <h2>🔨 营地工坊与海盗船坞</h2>
+        <button id="btn-close-build" class="toy-btn close-btn">✕</button>
+      </div>
+      <p class="modal-sub">收集原木、矿石与金币，搭建舒适海滩营地并打造无敌微缩盖伦船！</p>
+      <div id="recipe-grid" class="recipe-grid"></div>
+    </div>
+  </div>
+
+  <!-- 通关庆典弹窗 -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal victory-card">
+      <div class="victory-crown">👑</div>
+      <h2>大秘宝觉醒 · 群岛之王！</h2>
+      <p>
+        你成功寻回了翡翠海之泪、熔岩红宝石与星辉蓝宝石，<br />
+        点亮了漂流海滩岛的远古石像图腾！奖励 <b>🪙 200 金币</b>！
+      </p>
+      <button id="btn-continue" class="toy-btn primary-btn">⛵ 继续自由航海探索</button>
+    </div>
+  </div>
+
+  <!-- 老海龟船匠对话与海盗商铺弹窗 -->
+  <div id="shop-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-header">
+        <h2>🐢 老海龟船匠的海盗小铺</h2>
+        <button id="btn-close-shop" class="toy-btn close-btn">✕</button>
+      </div>
+      <div id="turtle-dialog" class="turtle-dialog"></div>
+      <div id="shop-grid" class="recipe-grid"></div>
+    </div>
+  </div>
+
+  <!-- 进出微缩地牢黑幕转场 -->
+  <div id="scene-fade" class="scene-fade"></div>
+
+</body>
+</html>
